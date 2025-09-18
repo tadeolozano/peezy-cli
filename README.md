@@ -89,6 +89,44 @@ peezy check-versions --format json --technologies node,bun,react --security-only
 - `--no-install` - Skip dependency installation
 - `--no-git` - Skip git initialization
 
+### Command aliases
+
+Common commands include built-in short aliases to speed up repeated workflows:
+
+| Command            | Aliases                  |
+| ------------------ | ------------------------ |
+| `peezy list`       | `peezy l`, `peezy ls`    |
+| `peezy new`        | `peezy create`, `peezy c`, `peezy n` |
+| `peezy doctor`     | `peezy doc`              |
+| `peezy env`        | `peezy environment`, `peezy e` |
+| `peezy readme`     | `peezy docs`             |
+| `peezy upgrade`    | `peezy up`               |
+| `peezy add`        | `peezy a`                |
+| `peezy cache`      | `peezy cc`               |
+| `peezy reproduce`  | `peezy rep`              |
+| `peezy verify`     | `peezy v`                |
+| `peezy check-versions` | `peezy cv`, `peezy check` |
+
+Aliases are configurable through `peezy.config.*`. Add an `aliases` block to
+override the defaults or remove entries:
+
+```json
+{
+  "aliases": {
+    "new": ["c", "create", "launch"],
+    "list": ["ls"],
+    "cache": [],
+    "doctor": "health"
+  }
+}
+```
+
+- Arrays replace the default aliases for that command (include the defaults if
+  you want to keep them).
+- Set an alias array to `[]`, `null`, or `false` to disable aliases for a
+  command entirely.
+- Strings are accepted for single-alias overrides.
+
 ## Available Templates
 
 ### Local Templates (Embedded)
