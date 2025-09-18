@@ -8,9 +8,11 @@ import {
 } from "./actions/install.js";
 import { initGit } from "./actions/git.js";
 import { log } from "./utils/logger.js";
+import { resolveCommandAliases, type CommandAliasDefaults } from "./utils/alias-config.js";
 import { validateVersions } from "./utils/version-check.js";
 import { VersionMonitoringService } from "./plugins/version-scrubbing/services/version-monitoring.js";
 import { loadConfig } from "./plugins/version-scrubbing/config/plugin-config.js";
+import { loadPeezyConfigFile } from "./plugin.js";
 import {
   createSuccessOutput,
   createErrorOutput,
@@ -26,11 +28,42 @@ program
   .description("Initialize projects across runtimes — instantly")
   .version("0.1.0");
 
+const defaultCommandAliases: CommandAliasDefaults = {
+  list: ["l", "ls"],
+  new: ["create", "c", "n"],
+  doctor: ["doc"],
+  env: ["environment", "e"],
+  readme: ["docs"],
+  upgrade: ["up"],
+  add: ["a"],
+  cache: ["cc"],
+  reproduce: ["rep"],
+  verify: ["v"],
+  "check-versions": ["cv", "check"],
+};
+
+const peezyConfig = (await loadPeezyConfigFile().catch(() => null)) ?? null;
+
+const commandAliases = resolveCommandAliases(
+  defaultCommandAliases,
+  peezyConfig?.aliases
+);
+
+function registerCommand(name: string): Command {
+  const command = program.command(name);
+  const aliases = commandAliases[name];
+
+  if (aliases?.length) {
+    command.aliases(aliases);
+  }
+
+  return command;
+}
+
 /**
  * List command - show all available templates
  */
-program
-  .command("list")
+registerCommand("list")
   .description("List available templates")
   .option("--remote", "Include remote templates", false)
   .option("--json", "Output in JSON format")
@@ -156,8 +189,7 @@ program
 /**
  * New command - create a new project
  */
-program
-  .command("new")
+registerCommand("new")
   .argument("[template]", "Template to use")
   .argument("[name]", "Project name")
   .option("-p, --pm <pm>", "Package manager (bun|npm|pnpm|yarn)")
@@ -466,8 +498,7 @@ program
 /**
  * Version checking command
  */
-program
-  .command("doctor")
+registerCommand("doctor")
   .description("Environment & project health checks")
   .option("--fix-lint", "Attempt to autofix lint issues", false)
   .option("--fix-env-examples", "Autofix .env.example issues", false)
@@ -538,8 +569,7 @@ program
     }
   });
 
-program
-  .command("env")
+registerCommand("env")
   .description(
     "Typed env management: check, diff, generate, pull:railway, push:railway"
   )
@@ -582,8 +612,7 @@ program
     }
   });
 
-program
-  .command("readme")
+registerCommand("readme")
   .description("Generate README and/or CHANGELOG with badges")
   .option("--name <name>")
   .option("--no-badges")
@@ -640,8 +669,7 @@ program
     }
   });
 
-program
-  .command("upgrade")
+registerCommand("upgrade")
   .description("Check for updates to templates/plugins and preview diffs")
   .option("--dry-run", "Preview changes only", false)
   .option("--json", "Output in JSON format")
@@ -684,8 +712,7 @@ program
 /**
  * Add command - add remote templates to cache
  */
-program
-  .command("add")
+registerCommand("add")
   .argument("<template>", "Template to add (@org/template@version)")
   .option("--force", "Force re-download if already cached", false)
   .option("--version <version>", "Specific version to download")
@@ -737,8 +764,7 @@ program
 /**
  * Cache command - manage template cache
  */
-program
-  .command("cache")
+registerCommand("cache")
   .description("Manage template cache")
   .argument("[action]", "Action to perform (list, clear)", "list")
   .option("--json", "Output in JSON format")
@@ -807,8 +833,7 @@ program
 /**
  * Reproduce command - recreate project from lock file
  */
-program
-  .command("reproduce")
+registerCommand("reproduce")
   .argument("<name>", "Name for the reproduced project")
   .option("--lock-file <path>", "Path to peezy.lock.json file")
   .option("--verify", "Verify checksums after reproduction", false)
@@ -862,8 +887,7 @@ program
 /**
  * Verify command - check project against lock file
  */
-program
-  .command("verify")
+registerCommand("verify")
   .option("--project-path <path>", "Path to project directory", process.cwd())
   .option("--json", "Output in JSON format")
   .description("Verify project matches its peezy.lock.json")
@@ -900,8 +924,7 @@ program
     }
   });
 
-program
-  .command("check-versions")
+registerCommand("check-versions")
   .description(
     "Check for latest versions of runtimes, frameworks, and dependencies"
   )
